@@ -1,0 +1,26 @@
+{
+  "state": {
+    "now": "2026-06-11T12:00:00Z",
+    "machine": {
+      "machine_id": 57,
+      "mac_address": "de:ad:be:ef:00:01",
+      "machine_type": "cloud_routine",
+      "account_id": 99,
+      "last_output_at": "2026-05-30T00:00:00Z",
+      "last_seen_at": "2026-06-05T00:00:00Z",
+      "output_count_7d": 0,
+      "burn_tokens_4h": 0,
+      "active_items": []
+    }
+  },
+  "context": {
+    "output_window_hours": 2,
+    "heartbeat_fresh_minutes": 10,
+    "stalled_min_minutes": 10,
+    "stalled_max_minutes": 60,
+    "ghost_window_days": 3,
+    "ghost_output_window_days": 3,
+    "protect_account_ids": [2, 18],
+    "protect_macs": ["92:00:07:f8:f2:47", "92:00:08:05:b6:82"]
+  }
+}
