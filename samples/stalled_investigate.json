@@ -1,0 +1,16 @@
+{
+  "state": {
+    "now": "2026-06-11T12:00:00Z",
+    "machine": {
+      "machine_id": 31,
+      "mac_address": "bb:cc:dd:ee:ff:00",
+      "machine_type": null,
+      "account_id": 22,
+      "last_output_at": "2026-06-11T08:00:00Z",
+      "last_seen_at": "2026-06-11T11:30:00Z",
+      "output_count_7d": 5,
+      "burn_tokens_4h": 0,
+      "active_items": [18999]
+    }
+  }
+}

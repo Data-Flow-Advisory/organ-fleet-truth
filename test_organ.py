@@ -377,3 +377,83 @@ def test_all_samples_run_clean():
         r = organ.decide(payload["state"], payload.get("context"))
         assert set(r.keys()) == {"output", "rationale", "self_metric"}
         assert r["output"]["status"] in {"contributing", "idle", "stalled", "ghost", "unknown"}
+
+
+# --------------------------------------------------------------------------- #
+# sample conformance — PIN each committed sample to its exact verdict so a      #
+# verdict flip can never slip past green CI (the shadow-run Action only prints) #
+# --------------------------------------------------------------------------- #
+
+# filename (without .json) -> the verdict atoms that MUST hold for that sample.
+# Covers all four live statuses (contributing/idle/stalled/ghost) plus the
+# protect-list hold and the archival gate.
+_SAMPLE_EXPECTATIONS = {
+    "contributing": {
+        "status": "contributing",
+        "is_contributing": True,
+        "archive_candidate": False,
+        "protected": True,          # mac is on the default protect-list
+        "recommendation": "none",
+        "decision_path": "contributing",
+        "confidence": 1.0,
+    },
+    "idle_feed": {
+        "status": "idle",
+        "is_contributing": False,
+        "archive_candidate": False,
+        "protected": False,
+        "recommendation": "feed",
+        "decision_path": "idle",
+        "confidence": 1.0,
+    },
+    "stalled_investigate": {
+        "status": "stalled",
+        "is_contributing": False,
+        "archive_candidate": False,
+        "protected": False,
+        "recommendation": "investigate",
+        "decision_path": "stalled",
+        "confidence": 1.0,
+    },
+    "ghost_archive_candidate": {
+        "status": "ghost",
+        "is_contributing": False,
+        "archive_candidate": True,
+        "protected": False,
+        "recommendation": "archive_candidate",
+        "decision_path": "archive_candidate",
+        "confidence": 1.0,
+    },
+}
+
+
+def test_samples_conform_to_pinned_verdicts():
+    """Every committed sample produces its pinned verdict — guards against a
+    silent decision flip that the shape-only check above would miss."""
+    sample_dir = Path(__file__).parent / "samples"
+    for name, expected in _SAMPLE_EXPECTATIONS.items():
+        payload = json.loads((sample_dir / f"{name}.json").read_text())
+        r = organ.decide(payload["state"], payload.get("context"))
+        out, sm = r["output"], r["self_metric"]
+        assert out["status"] == expected["status"], name
+        assert out["is_contributing"] == expected["is_contributing"], name
+        assert out["archive_candidate"] == expected["archive_candidate"], name
+        assert out["protected"] == expected["protected"], name
+        assert out["recommendation"] == expected["recommendation"], name
+        assert sm["decision_path"] == expected["decision_path"], name
+        assert sm["confidence"] == expected["confidence"], name
+        # self_metric must agree with output on the load-bearing atoms.
+        assert sm["status"] == out["status"], name
+        assert sm["archive_candidate"] == out["archive_candidate"], name
+
+
+def test_sample_expectations_match_disk_exactly():
+    """Set-equality drift guard: the pinned-expectations map and the committed
+    samples/ directory must stay in lock-step. A new sample with no pinned
+    verdict (or a deleted sample) fails here instead of silently going
+    unchecked."""
+    on_disk = {p.stem for p in (Path(__file__).parent / "samples").glob("*.json")}
+    pinned = set(_SAMPLE_EXPECTATIONS)
+    assert on_disk == pinned, (
+        f"samples on disk {on_disk} disagree with pinned expectations {pinned}"
+    )
