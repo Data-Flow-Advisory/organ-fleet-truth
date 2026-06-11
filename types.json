@@ -1,0 +1,312 @@
+{
+  "_README": "The shared connection-type vocabulary \u2014 the stud sizes. Two organ ports connect iff their `type` matches. Curated deliberately: a new type is added only when no existing one fits (sprawl defeats the standard). Each type pins the shape that flows on that wire. See CONNECTORS.md.",
+  "version": 1,
+  "types": {
+    "TenantContext": {
+      "desc": "A resolved tenant: identity, branding, provenance bag.",
+      "schema": {
+        "tenant_id": "int",
+        "slug": "str",
+        "brand": "object",
+        "provenance": "object"
+      },
+      "produced_by_eg": [
+        "organ-tenant"
+      ],
+      "consumed_by_eg": [
+        "organ-branding",
+        "organ-system-blueprint"
+      ]
+    },
+    "SiteCrawl": {
+      "desc": "Signals crawled from a prospect's website at signup.",
+      "schema": {
+        "url": "str",
+        "industry": "str",
+        "competitors": "array",
+        "palette": "array",
+        "description": "str"
+      },
+      "produced_by_eg": [
+        "organ-site-crawl"
+      ],
+      "consumed_by_eg": [
+        "organ-branding",
+        "organ-tenant"
+      ]
+    },
+    "InterviewTranscript": {
+      "desc": "Ordered Q&A pairs from a discovery interview.",
+      "schema": {
+        "interview_id": "int",
+        "qa": "array<{question:str,answer:str,asked_at:str}>"
+      },
+      "produced_by_eg": [
+        "organ-claude-service"
+      ],
+      "consumed_by_eg": [
+        "organ-fact-extractor",
+        "organ-process-flow"
+      ]
+    },
+    "KeyFacts": {
+      "desc": "Themed facts extracted from a transcript (the discovery memory).",
+      "schema": {
+        "facts": "array<{theme:str,fact:str,evidence:array}>"
+      },
+      "produced_by_eg": [
+        "organ-fact-extractor"
+      ],
+      "consumed_by_eg": [
+        "organ-system-blueprint",
+        "organ-entity-deduplication-service"
+      ]
+    },
+    "EntityGraph": {
+      "desc": "Deduplicated canonical entities (people, systems, tools) per tenant.",
+      "schema": {
+        "entities": "array<{canonical:str,aliases:array,kind:str}>"
+      },
+      "produced_by_eg": [
+        "organ-entity-deduplication-service"
+      ],
+      "consumed_by_eg": [
+        "organ-system-blueprint"
+      ]
+    },
+    "Blueprint": {
+      "desc": "The system blueprint: modules + integrations + current/recommended state.",
+      "schema": {
+        "modules": "array<{name:str,integrations:array,screen_concept:str}>",
+        "integrations": "array<{name:str,purpose:str}>"
+      },
+      "produced_by_eg": [
+        "organ-system-blueprint"
+      ],
+      "consumed_by_eg": [
+        "organ-solutions-engine",
+        "organ-react-flow-blueprint",
+        "organ-pdf-report"
+      ]
+    },
+    "RecommendationList": {
+      "desc": "SaaS + bespoke-build recommendations, competitor-weighted.",
+      "schema": {
+        "recommendations": "array<{name:str,purpose:str,kind:str}>"
+      },
+      "produced_by_eg": [
+        "organ-solutions-engine"
+      ],
+      "consumed_by_eg": [
+        "organ-pdf-report"
+      ]
+    },
+    "ProcessFlow": {
+      "desc": "Sequence / swimlane of a workflow extracted from transcript themes.",
+      "schema": {
+        "steps": "array<{actor:str,action:str,system:str}>"
+      },
+      "produced_by_eg": [
+        "organ-process-flow"
+      ],
+      "consumed_by_eg": [
+        "organ-react-flow-blueprint"
+      ]
+    },
+    "AccountState": {
+      "desc": "A fleet account's pacing/quota state (the pace + drift gates' input).",
+      "schema": {
+        "utilization_pct": "number",
+        "resets_at": "str",
+        "tier_cap_4h": "int"
+      },
+      "produced_by_eg": [
+        "organ-account-health"
+      ],
+      "consumed_by_eg": [
+        "organ-pace-gate",
+        "organ-drift-gate",
+        "organ-burn-pacing"
+      ]
+    },
+    "PendingItems": {
+      "desc": "Work items awaiting prioritisation (APES input).",
+      "schema": {
+        "items": "array<{id:any,atoms:object}>"
+      },
+      "produced_by_eg": [
+        "organ-feed-adapters-github-adapter"
+      ],
+      "consumed_by_eg": [
+        "organ-prioritiser"
+      ]
+    },
+    "RankedItems": {
+      "desc": "APES-ranked items + human-decision / culled buckets.",
+      "schema": {
+        "ranked": "array",
+        "human_decision": "array",
+        "culled": "array"
+      },
+      "produced_by_eg": [
+        "organ-prioritiser"
+      ],
+      "consumed_by_eg": [
+        "organ-queue-admission"
+      ]
+    },
+    "ClaimVerdict": {
+      "desc": "Whether a worker may claim work now, and why (gate output).",
+      "schema": {
+        "allow": "bool",
+        "reason": "str"
+      },
+      "produced_by_eg": [
+        "organ-pace-gate",
+        "organ-drift-gate",
+        "organ-queue-admission"
+      ],
+      "consumed_by_eg": [
+        "organ-claim-router"
+      ]
+    },
+    "BillingState": {
+      "desc": "A tenant's subscription / billing state + feature entitlements.",
+      "schema": {
+        "tier": "str",
+        "status": "str",
+        "features": "array"
+      },
+      "produced_by_eg": [
+        "organ-airwallex-billing",
+        "organ-billing-provider"
+      ],
+      "consumed_by_eg": [
+        "organ-feature-gates"
+      ]
+    },
+    "ConformanceVerdict": {
+      "desc": "Whether an organ/output conforms + groundedness (self_metric shape).",
+      "schema": {
+        "conforms": "bool",
+        "confidence": "number",
+        "reasons": "array"
+      },
+      "produced_by_eg": [
+        "organ-readiness"
+      ],
+      "consumed_by_eg": []
+    },
+    "ApparatusSource": {
+      "desc": "A pointer to something the fresh apparatus should scan for useful specs/features \u2014 the OLD apparatus or any source.",
+      "schema": {
+        "kind": "discovery-engine|notion|github|transcript|docs|rebuild-backlog",
+        "ref": "str"
+      },
+      "produced_by_eg": [],
+      "consumed_by_eg": [
+        "organ-discernment"
+      ]
+    },
+    "RawArtefacts": {
+      "desc": "Raw scanned content from a source, before it is decomposed into discrete features.",
+      "schema": {
+        "items": "array"
+      },
+      "produced_by_eg": [
+        "organ-discernment"
+      ],
+      "consumed_by_eg": [
+        "organ-decompose-to-execute"
+      ]
+    },
+    "CandidateFeatures": {
+      "desc": "Discrete specs/features decomposed out of the raw scan \u2014 the candidates to judge.",
+      "schema": {
+        "features": "array<{title:str,spec:str,source_ref:str}>"
+      },
+      "produced_by_eg": [
+        "organ-decompose-to-execute"
+      ],
+      "consumed_by_eg": [
+        "organ-prioritiser"
+      ]
+    },
+    "JudgedFeatures": {
+      "desc": "Candidates after judgment \u2014 the useful ranked, the useless rejected (reject is first-class).",
+      "schema": {
+        "useful": "array",
+        "rejected": "array"
+      },
+      "produced_by_eg": [
+        "organ-prioritiser"
+      ],
+      "consumed_by_eg": [
+        "organ-readiness"
+      ]
+    },
+    "ProvenancedArtefact": {
+      "desc": "Any spec/feature the scan-and-select takes from the OLD apparatus, wrapped with its origin + succession status so the new machine knows it as inherited, never native. Retain history, know it as such \u2014 succession baked in, the antidote to old-artefacts-polluting-new. See FRESH_APPARATUS.md.",
+      "schema": {
+        "artefact": "object",
+        "provenance": {
+          "source": "str",
+          "origin_ref": "str",
+          "scanned_at": "str"
+        },
+        "succession": {
+          "status": "inherited|validated|native|superseded|retired",
+          "native": "bool"
+        }
+      },
+      "produced_by_eg": [
+        "organ-discernment"
+      ],
+      "consumed_by_eg": [
+        "the-fresh-apparatus-injector"
+      ]
+    },
+    "MachineSnapshot": {
+      "desc": "Measured truth atoms for a single fleet worker machine \u2014 freshest output timestamp, last heartbeat, and pass-through activity counters. The fleet-truth organ's input. 'Output is truth; heartbeat is just a hint.' The spine unifies the freshest completed LocalCronWorkItem and the freshest anthropic_local ApiCall into last_output_at.",
+      "schema": {
+        "machine_id": "int|null",
+        "mac_address": "str|null",
+        "machine_type": "str|null",
+        "account_id": "int|null",
+        "last_output_at": "str|null",
+        "last_seen_at": "str|null",
+        "output_count_7d": "int",
+        "burn_tokens_4h": "int",
+        "active_items": "array<int>"
+      },
+      "produced_by_eg": [
+        "organ-fleet-truth (spine: WorkerMachine + ApiCall measurement)"
+      ],
+      "consumed_by_eg": [
+        "organ-fleet-truth"
+      ],
+      "proposed": true
+    },
+    "FleetMachineTruth": {
+      "desc": "A single fleet machine's truth classification (contributing/idle/stalled/ghost/unknown) plus the actionable archival/feed advice (archive_candidate, recommendation). The fleet-truth organ's verdict.",
+      "schema": {
+        "status": "str",
+        "is_contributing": "bool",
+        "has_recent_output": "bool",
+        "heartbeat_age_s": "number|null",
+        "output_age_s": "number|null",
+        "archive_candidate": "bool",
+        "protected": "bool",
+        "recommendation": "str",
+        "machine_id": "int|null",
+        "mac_address": "str|null",
+        "checked_at": "str|null"
+      },
+      "produced_by_eg": [
+        "organ-fleet-truth"
+      ],
+      "consumed_by_eg": [],
+      "proposed": true
+    }
+  }
+}
