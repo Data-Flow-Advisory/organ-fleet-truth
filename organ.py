@@ -160,6 +160,29 @@ def _age_seconds(ts: datetime | None, now: datetime) -> float | None:
     return max(0.0, (now - ts).total_seconds())
 
 
+# The fields of the FleetMachineTruth verdict (see ports.json / types.json). The
+# organ has always written these flat under `output`; the connection standard
+# (CONNECTORS.md) additionally exposes them as ONE typed output port so a
+# downstream organ can wire to the whole verdict by type, not by hand.
+_VERDICT_KEYS = (
+    "status", "is_contributing", "has_recent_output", "heartbeat_age_s",
+    "output_age_s", "archive_candidate", "protected", "recommendation",
+    "machine_id", "mac_address", "checked_at",
+)
+
+
+def _attach_machine_truth(result: dict) -> dict:
+    """Additively expose the verdict as a single typed ``machine_truth`` output
+    port (FleetMachineTruth), beside the flat back-compat keys. The payload that
+    flows on that wire is the verdict object — so the port type is an object
+    schema, matching the substrate's per-edge type check. Purely additive: the
+    historical flat keys are untouched, so existing consumers/tests still pass."""
+    out = result.get("output")
+    if isinstance(out, dict):
+        out["machine_truth"] = {k: out.get(k) for k in _VERDICT_KEYS}
+    return result
+
+
 def decide(state: dict, context: dict | None = None) -> dict:
     """Classify a single fleet machine's truth from handed-in measurement atoms.
 
@@ -273,7 +296,7 @@ def decide(state: dict, context: dict | None = None) -> dict:
             ghost_eligible=ghost_eligible,
         )
 
-        return {
+        return _attach_machine_truth({
             "output": {
                 "status": status,
                 "is_contributing": is_contributing,
@@ -294,7 +317,7 @@ def decide(state: dict, context: dict | None = None) -> dict:
                 "status": status,
                 "archive_candidate": archive_candidate,
             },
-        }
+        })
     except Exception as e:  # noqa: BLE001 — fail-safe to the conservative verdict
         return _unknown(f"Organ error ({e}) — failing safe to no archive signal.",
                         "decision_error", confidence=0.0)
@@ -329,7 +352,7 @@ def _rationale(*, status, recommendation, mac, machine_type, has_recent_output,
 def _unknown(rationale: str, decision_path: str, *, confidence: float = 0.3,
              machine_id=None, mac_address=None) -> dict:
     """Conservative no-verdict result: status unknown, NEVER archive."""
-    return {
+    return _attach_machine_truth({
         "output": {
             "status": "unknown",
             "is_contributing": False,
@@ -350,7 +373,7 @@ def _unknown(rationale: str, decision_path: str, *, confidence: float = 0.3,
             "status": "unknown",
             "archive_candidate": False,
         },
-    }
+    })
 
 
 def main() -> int:

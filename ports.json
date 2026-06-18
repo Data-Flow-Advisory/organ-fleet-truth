@@ -1,0 +1,8 @@
+{
+  "inputs": [
+    {"name": "machine", "type": "MachineSnapshot", "required": true}
+  ],
+  "outputs": [
+    {"name": "machine_truth", "type": "FleetMachineTruth"}
+  ]
+}
